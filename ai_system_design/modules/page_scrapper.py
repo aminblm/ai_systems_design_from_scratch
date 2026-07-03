@@ -33,6 +33,7 @@ class MyHTMLParser(HTMLParser):
 
 def scrape_webpage(url):
     try:
+        TITLE_ONLY = True
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req) as response:
             html_content = response.read().decode('utf-8')
@@ -47,7 +48,10 @@ def scrape_webpage(url):
             if text: # Only print if there is visible link text
                 if href.strip().startswith("/ai"):
                     href = "https://aminblm.github.io" + href.strip()
-                    print(f"[{text}]({href})")
+                    if TITLE_ONLY:
+                        print(f"{text}")
+                    else:
+                        print(f"[{text}]({href})")
 
     except Exception as e:
         print(f"An error occurred: {e}")

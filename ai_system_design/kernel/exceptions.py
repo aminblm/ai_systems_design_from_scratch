@@ -1,9 +1,7 @@
+class AISystemError(Exception): pass
 
-"""Define the hierarchy of AI System Design Exceptions."""
-
-class AISystemDesignException(Exception):
-    """Base class for all exceptions defined by ai_system_design."""
-
-    
-
-    
+class ConfigurationError(AISystemError): pass
+class SkillError(AISystemError): pass
+class TaskError(AISystemError): pass
+class StateTransitionError(AISystemError): pass
+class ResourceError(AISystemError): pass

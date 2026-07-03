@@ -1,10 +1,13 @@
 
-"""The formal AI System Component contract for all platform modules."""
+"""The formal AI System contract for all platform modules."""
 
 from abc import ABC, abstractmethod
 from typing import Dict, Any
 
-class AISystemComponent(ABC):
+from ai_system_design import LoggableMixin, AISystemStatus
+
+
+class AISystem(ABC, LoggableMixin):
     """The formal contract for all platform modules."""
 
     @abstractmethod
@@ -19,6 +22,10 @@ class AISystemComponent(ABC):
 
     @property
     @abstractmethod
-    def status(self) -> str:
+    def status(self) -> int:
         """Returns the operational state of the module."""
         pass
+
+    def run(self) -> None: ...
+        # 1. self.initialize()
+        # 2. self.execute()

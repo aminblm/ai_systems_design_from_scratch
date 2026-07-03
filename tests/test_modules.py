@@ -10,7 +10,7 @@ class TestModules(TestMixin):
     def __init__(self) -> None:
         super().__init__()
 
-    async def test(self):
+    def test(self):
         super().test()
         
         parser = argparse.ArgumentParser(description="Test AI Systems Design")
@@ -36,7 +36,7 @@ class TestModules(TestMixin):
             # Sockets
             case "socket_server": 
                 from tests.test_socket_server import TestSocketServer
-                await TestSocketServer().test()
+                asyncio.run(TestSocketServer().test())
             case "socket_client": 
                 from tests.test_socket_client import TestSocketClient
                 TestSocketClient().test()
@@ -47,7 +47,7 @@ class TestModules(TestMixin):
                 TestRESTAPIClient().test()
             case "rest_api_server": 
                 from tests.test_rest_api_server import TestRESTAPIServer
-                await TestRESTAPIServer().test()
+                asyncio.run(TestRESTAPIServer().test())
 
             # Git RPC
             case "git_rpc_client": 
@@ -55,7 +55,7 @@ class TestModules(TestMixin):
                 TestGitRPCClient().test()
             case "git_rpc_server": 
                 from tests.test_git_rpc_server import TestGitRPCServer
-                await TestGitRPCServer().test()
+                asyncio.run(TestGitRPCServer().test())
 
             # Container Management
             case "container_manager_client": 
@@ -63,7 +63,7 @@ class TestModules(TestMixin):
                 TestContainerManagerClient().test()
             case "container_manager_server": 
                 from tests.test_container_manager_server import TestContainerManagerServer
-                await TestContainerManagerServer().test()
+                asyncio.run(TestContainerManagerServer().test())
 
             # Databases
             case "scalable_index": 
@@ -133,8 +133,13 @@ class TestModules(TestMixin):
                 from tests.test_sockets import TestSockets
                 TestSockets().test()
 
+            # Agents
+            case "orchestration":
+                from tests.test_orchestration import TestOrchestration
+                TestOrchestration().test()
+
             # Edge-cases
             case _: self.logger.warning("Enter a valid test case.") 
 
     def run(self):
-        asyncio.run(self.test())
+        self.test()

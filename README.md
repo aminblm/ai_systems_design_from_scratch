@@ -50,6 +50,13 @@ AI Native infrastructure.
 
 Modules communication via dependency injection.
 
+Each module is treated as an AI System now.
+
+Dependency Injection.
+
+Skill Router.
+
+
 
 
 **Amin Boulouma**,  *Software Engineer*
