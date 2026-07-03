@@ -86,4 +86,6 @@ async def results() -> tuple[Result, ...]:
 
 r_t1, r_t2, r_t3 = asyncio.run(results())
 
-# 13.
+# 13. to convert an object into an awaitable you wrap it inside an async function
+
+# 14. 
