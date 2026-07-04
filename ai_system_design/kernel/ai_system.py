@@ -1,15 +1,11 @@
 
-"""The formal AI System contract for all platform modules."""
-
 from abc import ABC, abstractmethod
 from typing import Dict, Any
 
-from ai_system_design import LoggableMixin, AISystemStatus
 
-
-class AISystem(ABC, LoggableMixin):
-    """The formal contract for all platform modules."""
-
+class AISystem(ABC):
+    __slots__ = ('_config', '_router', '_lock', '_status')
+    
     @abstractmethod
     def initialize(self, config: Dict[str, Any]) -> bool:
         """Sets up internal state before execution."""

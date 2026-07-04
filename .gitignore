@@ -11,3 +11,4 @@ ai_system_design/modules/persistent_ai/data
 ai_system_design/modules/persistent_ai/system_state.json
 *.txt
 dev
+data
