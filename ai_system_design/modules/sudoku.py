@@ -122,5 +122,5 @@ if __name__ == '__main__':
         (1, 4, 4)
     ]
     board.add_cells(cells)
-    # board.generate_board()
+    board.generate_board()
     board.display()
