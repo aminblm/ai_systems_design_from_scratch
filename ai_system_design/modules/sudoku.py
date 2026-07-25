@@ -18,7 +18,7 @@ class Sudoku:
         self.cells = [[0 for _ in range(size)] for _ in range(size)]
 
     def display(self) -> None:
-        print(f"Soduku board #{uuid.uuid1()}")
+        print(f"\nSoduku board #{uuid.uuid1()}")
         for i, row in enumerate(self.cells):
             if i%3 == 0:
                 print()
@@ -146,9 +146,17 @@ class Sudoku:
             case Level.GRAND_MASTER: self.play_board(Level.GRAND_MASTER)
             case _: self.play_board(Level.EASY)
         self.display()
+        while not self.is_solved():
+            for i, row in enumerate(self.cells):
+                for j, v in enumerate(row):
+                    if v == 0:
+                        choice = int(input(f"Enter a value between 1-9 in the position ({i}, {j}) or 0 to go to the next one: "))
+                        if choice != 0:
+                            self.add_cell((choice, i, j))
+        print("Congratulations on solving the puzzle!")
 
 if __name__ == '__main__':
     print("Welcome to Sudoku, to start playing choose a difficulty:")
-    level = int(input("1. Easy - 2. Intermediate - 3. Difficult - 4. Expert - 5. Master - 6. Grand Master"))
+    level = int(input("1. Easy - 2. Intermediate - 3. Difficult - 4. Expert - 5. Master - 6. Grand Master: "))
     board = Sudoku()
     board.play(Level(level))
