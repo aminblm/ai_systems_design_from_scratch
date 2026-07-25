@@ -1,5 +1,5 @@
 import random
-import time
+import uuid
 
 Cell = tuple[int, ...]
 Box = list[list[int]]
@@ -9,6 +9,7 @@ class Board:
         self.cells = [[0 for _ in range(size)] for _ in range(size)]
 
     def display(self) -> None:
+        print(f"Soduku board #{uuid.uuid1()}")
         for i, row in enumerate(self.cells):
             if i%3 == 0:
                 print()
@@ -71,37 +72,33 @@ class Board:
         return True
 
     def get_box(self, cell: Cell) -> Box:
-        row, column = cell[1], cell[2]
-        if 0 <= row < 3:
-            if 0 <= column < 3:
-                return [row[0:3] for row in self.cells[0:3]]
-            elif 3 <= column < 6:
-                return [row[3:6] for row in self.cells[0:3]]
-            elif 6 <= column < 9:
-                return [row[6:6] for row in self.cells[0:3]]
-        elif 3 <= row < 6:
-            if 0 <= column < 3:
-                return [row[0:3] for row in self.cells[3:6]]
-            elif 3 <= column < 6:
-                return [row[3:6] for row in self.cells[3:6]]
-            elif 6 <= column < 9:
-                return [row[6:9] for row in self.cells[3:6]]
-        elif 6 <= row < 9:
-            if 0 <= column < 3:
-                return [row[0:3] for row in self.cells[6:9]]
-            elif 3 <= column < 6:
-                return [row[3:6] for row in self.cells[6:9]]
-            elif 6 <= column < 9:
-                return [row[6:9] for row in self.cells[6:9]]
-        else:
-            return self.cells
+        row, col = cell[1], cell[2]
+        row_i_slice, row_j_slice = row // 3 * 3, (row // 3 + 1) * 3 
+        col_i_slice, col_j_slice = col // 3 * 3, (col // 3 + 1) * 3 
+        return [row[col_i_slice:col_j_slice] for row in self.cells[row_i_slice:row_j_slice]]
+
+    def backtrack(self, row: int, col: int) -> bool:
+        if row == 9:
+            return True
+
+        if self.cells[row][col] != 0:
+            return self.backtrack(row + 1, 0) if col == 8 else self.backtrack(row, col + 1)
+
+        nums = list(range(1, 10))
+        random.shuffle(nums)
+        
+        for num in nums:
+            if self.is_valid_cell((num, row, col)):
+                self.cells[row][col] = num
+                if self.backtrack(row, col):
+                    return True
+                self.cells[row][col] = 0
+
+        return False
 
     def generate_board(self) -> None:
-        while not self.is_solved():
-            cell = (random.randint(1, 9), random.randint(0, 8), random.randint(0, 8))
-            self.add_cell(cell)
-            time.sleep(1)
-            self.display()
+        self.backtrack(0, 0)
+        self.display()
 
     def is_solved(self) -> bool:
         for row in self.cells:
@@ -113,14 +110,5 @@ class Board:
 
 if __name__ == '__main__':
     board = Board()
-    cells = [
-        (1, 0, 0),
-        (1, 0, 2),
-        (1, 2, 0),
-        (1, 2, 2),
-        (1, 8, 8),
-        (1, 4, 4)
-    ]
-    board.add_cells(cells)
     board.generate_board()
-    board.display()
+    # board.display()
