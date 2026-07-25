@@ -1,10 +1,19 @@
 import random
 import uuid
+from enum import IntEnum
 
 Cell = tuple[int, ...]
 Box = list[list[int]]
 
-class Board:
+class Level(IntEnum):
+    EASY = 1
+    INTERMEDIATE = 2
+    DIFFICULT = 3
+    EXPERT = 4
+    MASTER = 5
+    GRAND_MASTER = 6
+
+class Sudoku:
     def __init__(self, size: int = 9) -> None:
         self.cells = [[0 for _ in range(size)] for _ in range(size)]
 
@@ -86,7 +95,7 @@ class Board:
 
         nums = list(range(1, 10))
         random.shuffle(nums)
-        
+
         for num in nums:
             if self.is_valid_cell((num, row, col)):
                 self.cells[row][col] = num
@@ -98,7 +107,6 @@ class Board:
 
     def generate_board(self) -> None:
         self.backtrack(0, 0)
-        self.display()
 
     def is_solved(self) -> bool:
         for row in self.cells:
@@ -107,8 +115,40 @@ class Board:
                     return False
         return True
 
+    def play_board(self, level: Level) -> None:
+        i, num_cells_to_remove = 0, 0
+        easy, intermediate, difficult, expert, master, grand_master = 35, 40, 45, 50, 55, 60
+        rand = 5
+
+        match level:
+            case Level.EASY: num_cells_to_remove = random.randint(easy - rand, easy + rand)
+            case Level.INTERMEDIATE: num_cells_to_remove = random.randint(intermediate - rand, intermediate + rand)
+            case Level.DIFFICULT: num_cells_to_remove = random.randint(difficult - rand, difficult + rand)
+            case Level.EXPERT: num_cells_to_remove = random.randint(expert - rand, expert + rand)
+            case Level.MASTER: num_cells_to_remove = random.randint(master - rand, master + rand)
+            case Level.GRAND_MASTER: num_cells_to_remove = random.randint(grand_master - rand, grand_master + rand)
+            case _: num_cells_to_remove = random.randint(easy - rand, easy + rand)
+
+        while i < num_cells_to_remove:
+            row, col = random.randint(0, 8), random.randint(0, 8)
+            if self.cells[row][col] != 0:
+                self.cells[row][col] = 0 
+                i += 1
+
+    def play(self, level: Level) -> None:
+        self.generate_board()
+        match level:
+            case Level.EASY: self.play_board(Level.EASY)
+            case Level.INTERMEDIATE: self.play_board(Level.INTERMEDIATE)
+            case Level.DIFFICULT: self.play_board(Level.DIFFICULT)
+            case Level.EXPERT: self.play_board(Level.EXPERT)
+            case Level.MASTER: self.play_board(Level.MASTER)
+            case Level.GRAND_MASTER: self.play_board(Level.GRAND_MASTER)
+            case _: self.play_board(Level.EASY)
+        self.display()
 
 if __name__ == '__main__':
-    board = Board()
-    board.generate_board()
-    # board.display()
+    print("Welcome to Sudoku, to start playing choose a difficulty:")
+    level = int(input("1. Easy - 2. Intermediate - 3. Difficult - 4. Expert - 5. Master - 6. Grand Master"))
+    board = Sudoku()
+    board.play(Level(level))
