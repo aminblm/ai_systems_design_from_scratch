@@ -179,7 +179,7 @@ class Sudoku:
 
     def play_board(self, difficulty: Difficulty) -> None:
         i, num_cells_to_remove = 0, 0
-        easy, intermediate, difficult, expert, master, grand_master = 6, 40, 45, 50, 55, 60
+        easy, intermediate, difficult, expert, master, grand_master = 35, 40, 45, 50, 55, 60
         rand = 5
 
         match difficulty:
@@ -196,6 +196,8 @@ class Sudoku:
             case Difficulty.GRAND_MASTER: 
                 num_cells_to_remove = random.randint(grand_master - rand, grand_master + rand)
             case _: num_cells_to_remove = random.randint(easy - rand, easy + rand)
+
+        self.solution = self.cells.copy()
 
         while i < num_cells_to_remove:
             row, col = random.randint(0, 8), random.randint(0, 8)
