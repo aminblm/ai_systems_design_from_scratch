@@ -131,7 +131,13 @@ class Sudoku:
     def show_stats(self) -> None:
         data = json.load(open(self.db_path))
         for k, v in data.items():
-            print(k.capitalize(), v, sep=": ")
+            if isinstance(v, dict):
+                print(k)
+                for k_, v_ in v.items():
+                    if "time" in k_: v_ = self.seconds_to_minutes_str(v_)
+                    print('\t', k_.capitalize(), v_, sep=": ")
+            else:
+                print(k.capitalize(), v, sep=": ")
 
     def get_player_info(self) -> dict[str, Any]:
         data = json.load(open(self.db_path))
@@ -148,28 +154,27 @@ class Sudoku:
             "experience": exp
         }
 
-    def compute_level(self):
+    def compute_level(self) -> int:
         data = json.load(open(self.db_path))
-        level = data["level"] 
         exp = data["experience"]
         exp_required_per_level = 1000
         level = exp // exp_required_per_level
-        data["level"] = level
-        json.dump(data, open(self.db_path, "w"))
-
+        if level < 1:
+            level = 1
+        return level
+        
     def save_player_progress(self, progress: dict[str, Any]) -> None:
         data = json.load(open(self.db_path)) 
         data["experience"] += progress["experience"]
         data["level"] = self.compute_level()
         if data["best_time"] == 0 or progress["time"] < data["best_time"]: data["best_time"] = progress["time"]
-        if data["games_played"] == 0: data["games_played"] = 1
+        data["games_played"] += 1
         if data["average_time"] == 0: data["average_time"] = progress["time"]
         else: data["average_time"] = (data["average_time"] + progress["time"]) / data["games_played"]
         if data[progress["difficulty"]]["best_time"] == 0 or progress["time"] < data[progress["difficulty"]]["best_time"]: data[progress["difficulty"]]["best_time"] = progress["time"]
-        if data[progress["difficulty"]]["games_played"] == 0: data[progress["difficulty"]]["games_played"] = 1
+        data[progress["difficulty"]]["games_played"] += 1
         if data[progress["difficulty"]]["average_time"] == 0: data[progress["difficulty"]]["average_time"] = progress["time"]
         else: data[progress["difficulty"]]["average_time"] = (data[progress["difficulty"]]["average_time"] + progress["time"]) / data[progress["difficulty"]]["games_played"]
-        data[progress["difficulty"]]["games_played"] += 1
         json.dump(data, open(self.db_path, "w"))
 
     def play_board(self, difficulty: Difficulty) -> None:
@@ -198,6 +203,11 @@ class Sudoku:
                 self.cells[row][col] = 0 
                 i += 1
 
+    def seconds_to_minutes_str(self, t):
+        minutes = int(t // 60)
+        seconds = int(t - 60 * minutes)
+        return f"{minutes}:{seconds}"
+    
     def play(self, difficulty: Difficulty) -> None:
         self.generate_board()
         exp = 0
@@ -207,19 +217,19 @@ class Sudoku:
                 exp = 300
             case Difficulty.INTERMEDIATE: 
                 self.play_board(Difficulty.INTERMEDIATE)
-                exp = 300
+                exp = 600
             case Difficulty.DIFFICULT: 
                 self.play_board(Difficulty.DIFFICULT)
-                exp = 300
+                exp = 1000
             case Difficulty.EXPERT: 
                 self.play_board(Difficulty.EXPERT)
-                exp = 300
+                exp = 1500
             case Difficulty.MASTER: 
                 self.play_board(Difficulty.MASTER)
-                exp = 300
+                exp = 2000
             case Difficulty.GRAND_MASTER: 
                 self.play_board(Difficulty.GRAND_MASTER)
-                exp = 300
+                exp = 3000
             case _: 
                 self.play_board(Difficulty.EASY)
                 exp = 300
@@ -230,9 +240,7 @@ class Sudoku:
             choice = input(f"Entry (i.e. 8 0 0): ").split()
             end = time.time()   
             t = end - start   
-            minutes = t // 60
-            seconds = t - 60 * minutes
-            print(f"Timer: {minutes}:{seconds}")
+            print(f"Timer: {self.seconds_to_minutes_str(t)}")
             if len(choice) != 3:
                 print("Please enter a valid entry.")
                 continue
@@ -241,12 +249,10 @@ class Sudoku:
             self.display()
         end = time.time()     
         t = end - start   
-        minutes = t // 60
-        seconds = t - 60 * minutes
         progress = self.make_progress(int(t), self.difficulty_to_str(difficulty), exp)
         self.save_player_progress(progress)
         print(f"Congratulations on solving the {self.difficulty_to_str(difficulty).capitalize()} puzzle!")
-        print(f"You have made it in {minutes}:{seconds} and earned {exp} experience points!")
+        print(f"You have made it in {self.seconds_to_minutes_str(t)} and earned {exp} experience points!")
 
     def difficulty_to_str(self, difficulty: Difficulty) -> str:
         match difficulty:
