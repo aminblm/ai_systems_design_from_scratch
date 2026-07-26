@@ -141,12 +141,11 @@ class Sudoku:
         }
 
     def make_progress(self, t: int, difficulty: str, exp: int) -> dict[str, Any]:
-        minutes = t // 60
-        seconds = t - 60 * minutes
+        
         return {
             "difficulty": difficulty,
             "time": t, 
-            "exp": exp
+            "experience": exp
         }
 
     def compute_level(self):
@@ -175,7 +174,7 @@ class Sudoku:
 
     def play_board(self, difficulty: Difficulty) -> None:
         i, num_cells_to_remove = 0, 0
-        easy, intermediate, difficult, expert, master, grand_master = 10, 40, 45, 50, 55, 60
+        easy, intermediate, difficult, expert, master, grand_master = 6, 40, 45, 50, 55, 60
         rand = 5
 
         match difficulty:
@@ -229,16 +228,25 @@ class Sudoku:
         while not self.is_solved():
             print(f"Enter a value between 1-9 in the position (row, column) like this 'value row column' to add a value in the wanted position.")
             choice = input(f"Entry (i.e. 8 0 0): ").split()
+            end = time.time()   
+            t = end - start   
+            minutes = t // 60
+            seconds = t - 60 * minutes
+            print(f"Timer: {minutes}:{seconds}")
             if len(choice) != 3:
                 print("Please enter a valid entry.")
                 continue
             cell = tuple(int(c) for c in choice)
             self.add_cell(cell)
             self.display()
-        end = time.time()        
-        progress = self.make_progress(int(end - start), self.difficulty_to_str(difficulty), exp)
+        end = time.time()     
+        t = end - start   
+        minutes = t // 60
+        seconds = t - 60 * minutes
+        progress = self.make_progress(int(t), self.difficulty_to_str(difficulty), exp)
         self.save_player_progress(progress)
-        print("Congratulations on solving the puzzle!")
+        print(f"Congratulations on solving the {self.difficulty_to_str(difficulty).capitalize()} puzzle!")
+        print(f"You have made it in {minutes}:{seconds} and earned {exp} experience points!")
 
     def difficulty_to_str(self, difficulty: Difficulty) -> str:
         match difficulty:
