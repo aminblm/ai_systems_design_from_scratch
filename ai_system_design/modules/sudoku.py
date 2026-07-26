@@ -1,11 +1,14 @@
 import random
 import uuid
 from enum import IntEnum
+import json
+from typing import Any
+import time
 
 Cell = tuple[int, ...]
 Box = list[list[int]]
 
-class Level(IntEnum):
+class Difficulty(IntEnum):
     EASY = 1
     INTERMEDIATE = 2
     DIFFICULT = 3
@@ -16,6 +19,7 @@ class Level(IntEnum):
 class Sudoku:
     def __init__(self, size: int = 9) -> None:
         self.cells = [[0 for _ in range(size)] for _ in range(size)]
+        self.db_path = "ai_system_design/modules/sudoku.json"
 
     def display(self) -> None:
         print(f"\nSoduku board #{uuid.uuid1()}")
@@ -38,6 +42,15 @@ class Sudoku:
                     print(end="    ")
                 print(f"----", end="")
             print()
+        print("(1): {}, (2): {}, (3): {}, (4): {}, (5): {}, (6): {}, (7): {}, (8): {}, (9): {}".format(*tuple([self.count_num(i) for i in range(1, 10)])))
+
+    def count_num(self, num: int) -> int:
+        count = 0
+        for row in self.cells:
+            for v in row:
+                if v == num:
+                    count += 1
+        return count
 
     def add_cells(self, cells: list[Cell]) -> None:
         for cell in cells:
@@ -115,18 +128,69 @@ class Sudoku:
                     return False
         return True
 
-    def play_board(self, level: Level) -> None:
+    def show_stats(self) -> None:
+        data = json.load(open(self.db_path))
+        for k, v in data.items():
+            print(k.capitalize(), v, sep=": ")
+
+    def get_player_info(self) -> dict[str, Any]:
+        data = json.load(open(self.db_path))
+        return {
+            "name": data["player"],
+            "level": data["level"]
+        }
+
+    def make_progress(self, t: int, difficulty: str, exp: int) -> dict[str, Any]:
+        minutes = t // 60
+        seconds = t - 60 * minutes
+        return {
+            "difficulty": difficulty,
+            "time": t, 
+            "exp": exp
+        }
+
+    def compute_level(self):
+        data = json.load(open(self.db_path))
+        level = data["level"] 
+        exp = data["experience"]
+        exp_required_per_level = 1000
+        level = exp // exp_required_per_level
+        data["level"] = level
+        json.dump(data, open(self.db_path, "w"))
+
+    def save_player_progress(self, progress: dict[str, Any]) -> None:
+        data = json.load(open(self.db_path))
+        data["experience"] += progress["experience"]
+        data["level"] = self.compute_level()
+        if data["best_time"] == 0 or progress["time"] < data["best_time"]: data["best_time"] = progress["time"]
+        if data["games_played"] == 0: data["games_played"] = 1
+        if data["average_time"] == 0: data["average_time"] = progress["time"]
+        else: data["average_time"] = (data["average_time"] + progress["time"]) / data["games_played"]
+        if data[progress["difficulty"]]["best_time"] == 0 or progress["time"] < data[progress["difficulty"]]["best_time"]: data[progress["difficulty"]]["best_time"] = progress["time"]
+        if data[progress["difficulty"]]["games_played"] == 0: data[progress["difficulty"]]["games_played"] = 1
+        if data[progress["difficulty"]]["average_time"] == 0: data[progress["difficulty"]]["average_time"] = progress["time"]
+        else: data[progress["difficulty"]]["average_time"] = (data[progress["difficulty"]]["average_time"] + progress["time"]) / data[progress["difficulty"]]["games_played"]
+        data[progress["difficulty"]]["games_played"] += 1
+        json.dump(data, open(self.db_path, "w"))
+
+    def play_board(self, difficulty: Difficulty) -> None:
         i, num_cells_to_remove = 0, 0
-        easy, intermediate, difficult, expert, master, grand_master = 35, 40, 45, 50, 55, 60
+        easy, intermediate, difficult, expert, master, grand_master = 10, 40, 45, 50, 55, 60
         rand = 5
 
-        match level:
-            case Level.EASY: num_cells_to_remove = random.randint(easy - rand, easy + rand)
-            case Level.INTERMEDIATE: num_cells_to_remove = random.randint(intermediate - rand, intermediate + rand)
-            case Level.DIFFICULT: num_cells_to_remove = random.randint(difficult - rand, difficult + rand)
-            case Level.EXPERT: num_cells_to_remove = random.randint(expert - rand, expert + rand)
-            case Level.MASTER: num_cells_to_remove = random.randint(master - rand, master + rand)
-            case Level.GRAND_MASTER: num_cells_to_remove = random.randint(grand_master - rand, grand_master + rand)
+        match difficulty:
+            case Difficulty.EASY: 
+                num_cells_to_remove = random.randint(easy - rand, easy + rand)
+            case Difficulty.INTERMEDIATE: 
+                num_cells_to_remove = random.randint(intermediate - rand, intermediate + rand)
+            case Difficulty.DIFFICULT: 
+                num_cells_to_remove = random.randint(difficult - rand, difficult + rand)
+            case Difficulty.EXPERT: 
+                num_cells_to_remove = random.randint(expert - rand, expert + rand)
+            case Difficulty.MASTER: 
+                num_cells_to_remove = random.randint(master - rand, master + rand)
+            case Difficulty.GRAND_MASTER: 
+                num_cells_to_remove = random.randint(grand_master - rand, grand_master + rand)
             case _: num_cells_to_remove = random.randint(easy - rand, easy + rand)
 
         while i < num_cells_to_remove:
@@ -135,28 +199,73 @@ class Sudoku:
                 self.cells[row][col] = 0 
                 i += 1
 
-    def play(self, level: Level) -> None:
+    def play(self, difficulty: Difficulty) -> None:
         self.generate_board()
-        match level:
-            case Level.EASY: self.play_board(Level.EASY)
-            case Level.INTERMEDIATE: self.play_board(Level.INTERMEDIATE)
-            case Level.DIFFICULT: self.play_board(Level.DIFFICULT)
-            case Level.EXPERT: self.play_board(Level.EXPERT)
-            case Level.MASTER: self.play_board(Level.MASTER)
-            case Level.GRAND_MASTER: self.play_board(Level.GRAND_MASTER)
-            case _: self.play_board(Level.EASY)
+        exp = 0
+        match difficulty:
+            case Difficulty.EASY: 
+                self.play_board(Difficulty.EASY)
+                exp = 300
+            case Difficulty.INTERMEDIATE: 
+                self.play_board(Difficulty.INTERMEDIATE)
+                exp = 300
+            case Difficulty.DIFFICULT: 
+                self.play_board(Difficulty.DIFFICULT)
+                exp = 300
+            case Difficulty.EXPERT: 
+                self.play_board(Difficulty.EXPERT)
+                exp = 300
+            case Difficulty.MASTER: 
+                self.play_board(Difficulty.MASTER)
+                exp = 300
+            case Difficulty.GRAND_MASTER: 
+                self.play_board(Difficulty.GRAND_MASTER)
+                exp = 300
+            case _: 
+                self.play_board(Difficulty.EASY)
+                exp = 300
         self.display()
+        start = time.time()
         while not self.is_solved():
-            for i, row in enumerate(self.cells):
-                for j, v in enumerate(row):
-                    if v == 0:
-                        choice = int(input(f"Enter a value between 1-9 in the position ({i}, {j}) or 0 to go to the next one: "))
-                        if choice != 0:
-                            self.add_cell((choice, i, j))
+            print(f"Enter a value between 1-9 in the position (row, column) like this 'value row column' to add a value in the wanted position.")
+            choice = input(f"Entry (i.e. 8 0 0): ").split()
+            if len(choice) != 3:
+                print("Please enter a valid entry.")
+                continue
+            cell = tuple(int(c) for c in choice)
+            self.add_cell(cell)
+            self.display()
+        end = time.time()        
+        progress = self.make_progress(int(end - start), self.difficulty_to_str(difficulty), exp)
+        self.save_player_progress(progress)
         print("Congratulations on solving the puzzle!")
 
+    def difficulty_to_str(self, difficulty: Difficulty) -> str:
+        match difficulty:
+            case Difficulty.EASY: 
+                return "easy"
+            case Difficulty.INTERMEDIATE: 
+                return "intermediate"
+            case Difficulty.DIFFICULT: 
+                return "difficult"
+            case Difficulty.EXPERT: 
+                return "expert"
+            case Difficulty.MASTER: 
+                return "master"
+            case Difficulty.GRAND_MASTER: 
+                return "grand_master"
+            case _: pass
+
 if __name__ == '__main__':
-    print("Welcome to Sudoku, to start playing choose a difficulty:")
-    level = int(input("1. Easy - 2. Intermediate - 3. Difficult - 4. Expert - 5. Master - 6. Grand Master: "))
-    board = Sudoku()
-    board.play(Level(level))
+    sudoku = Sudoku()
+    print(f"Welcome to Sudoku, {sudoku.get_player_info()["name"].split()[0]}! Your current level is: {sudoku.get_player_info()["level"]}.")
+    choice = ""
+    while choice != "quit":
+        choice = input("Enter quit to 'quit' the game, 'stats' to show the statistics, or 'play' to play the game: ")
+        match choice:
+            case "stats": 
+                sudoku.show_stats()
+            case "play":
+                print("To start playing choose a difficulty:")
+                difficulty = int(input("1. Easy (300 xp) - 2. Intermediate (600 xp) - 3. Difficult (1000 xp) - 4. Expert (1500 xp) - 5. Master (2000 xp) - 6. Grand Master (3000 xp): "))
+                sudoku.play(Difficulty(difficulty))
