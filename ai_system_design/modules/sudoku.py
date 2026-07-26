@@ -158,7 +158,7 @@ class Sudoku:
         json.dump(data, open(self.db_path, "w"))
 
     def save_player_progress(self, progress: dict[str, Any]) -> None:
-        data = json.load(open(self.db_path))
+        data = json.load(open(self.db_path)) 
         data["experience"] += progress["experience"]
         data["level"] = self.compute_level()
         if data["best_time"] == 0 or progress["time"] < data["best_time"]: data["best_time"] = progress["time"]
