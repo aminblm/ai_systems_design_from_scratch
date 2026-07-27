@@ -3,6 +3,7 @@ from enum import IntEnum
 from dataclasses import dataclass
 from uuid import uuid1
 import time
+from random import randint
 
 class MoveType(IntEnum):
     EXPANSION = 1
@@ -11,6 +12,12 @@ class MoveType(IntEnum):
 class CellType(IntEnum):
     UNKNOWN = 0
     KNOWN = 1
+
+@dataclass(frozen=True)
+class Cell:
+    value: int
+    row: int
+    column: int
 
 @dataclass(frozen=True)
 class Move:
@@ -91,6 +98,7 @@ class MineSweepDB:
 class MineSweepEngine:
     def __init__(self, board_config: BoardConfig = BoardConfig(rows=10, columns=10, mines=10)) -> None:
         self.cells = [[0 for _ in range(board_config.columns)] for _ in range(board_config.rows)]
+        self.board_config = board_config
 
     def is_solved(self) -> bool:
         for row in self.cells:
@@ -109,9 +117,24 @@ class MineSweepEngine:
         return True
 
     def generate_board(self) -> None:
-        #TODO Logic 
-        ...
+        i = 0
+        while i < self.board_config.mines:
+            self.cells[randint(0, self.board_config.rows - 1)][randint(0, self.board_config.columns - 1)] = 9
+            i += 1
 
+        for i in range(self.board_config.rows):
+            for j in range(self.board_config.columns):
+                if self.cells[i][j] != 9:
+                    self.cells[i][j] = self.count_mines(Cell(self.cells[i][j], i, j))
+
+    def count_mines(self, cell: Cell) -> int:
+        count = 0
+        for i in range(-1, 2):
+            for j in range(-1, 2):
+                if 0 <= i + cell.row < self.board_config.rows and 0 <= j + cell.column < self.board_config.columns:
+                    if self.cells[i + cell.row][j + cell.column] == 9:
+                        count += 1
+        return count
     
 
 class MineSweep:
@@ -149,8 +172,8 @@ class MineSweep:
         for i, row in enumerate(self.engine.cells):
             print(f"{'----' * len(row)}")
             print(end="| ")
-            for j, column in enumerate(row):
-                print(f"{' '}", end=" | ")
+            for j, column_value in enumerate(row):
+                print(f"{column_value if column_value else ' '}", end=" | ")
             print()
         print(f"{'----' * len(self.engine.cells)}")
         print("Mines left: {}".format(self.count_mines_left()))
