@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ai_system_design.kernel.mixins import LoggableMixin
 
+
 class IOUtility(LoggableMixin):
     """Provides atomic, type-safe filesystem I/O operations with explicit encoding safeguards."""
 
