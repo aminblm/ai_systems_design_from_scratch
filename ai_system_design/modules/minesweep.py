@@ -1,7 +1,22 @@
 import json
 from enum import IntEnum
 from dataclasses import dataclass
+from uuid import uuid1
+import time
 
+class MoveType(IntEnum):
+    EXPANSION = 1
+    FLAG = 2
+
+class CellType(IntEnum):
+    UNKNOWN = 0
+    KNOWN = 1
+
+@dataclass(frozen=True)
+class Move:
+    move_type: MoveType
+    row: int
+    column: int
 
 @dataclass(frozen=True)
 class BoardConfig:
@@ -49,18 +64,104 @@ class MineSweepDB:
             "level": data["level"]
         }
 
+    def compute_level(self) -> int:
+        data = json.load(open(self.db_path))
+        xp = data["experience"]
+        xp_required_per_level = 1000
+        level = xp // xp_required_per_level
+        if level < 1:
+            level = 1
+        return level
+
+    def save_player_progress(self, progress: dict[str, str | int]) -> None:
+        data = json.load(open(self.db_path)) 
+        data["experience"] += progress["experience"]
+        data["level"] = self.compute_level()
+        if data["best_time"] == 0 or progress["time"] < data["best_time"]: data["best_time"] = progress["time"]
+        data["games_played"] += 1
+        if data["average_time"] == 0: data["average_time"] = progress["time"]
+        else: data["average_time"] = (data["average_time"] + progress["time"]) / data["games_played"]
+        if data[progress["difficulty"]]["best_time"] == 0 or progress["time"] < data[progress["difficulty"]]["best_time"]: data[progress["difficulty"]]["best_time"] = progress["time"]
+        data[progress["difficulty"]]["games_played"] += 1
+        if data[progress["difficulty"]]["average_time"] == 0: data[progress["difficulty"]]["average_time"] = progress["time"]
+        else: data[progress["difficulty"]]["average_time"] = (data[progress["difficulty"]]["average_time"] + progress["time"]) / data[progress["difficulty"]]["games_played"]
+        json.dump(data, open(self.db_path, "w"))
+
+
 class MineSweepEngine:
     def __init__(self, board_config: BoardConfig = BoardConfig(rows=10, columns=10, mines=10)) -> None:
         self.cells = [[0 for _ in range(board_config.columns)] for _ in range(board_config.rows)]
 
+    def is_solved(self) -> bool:
+        for row in self.cells:
+            for v in row:
+                if v == 0:
+                    return False
+        return True
+
+    def make_move(self, move: Move) -> bool:
+            if not self.is_mine(move) and CellType(self.cells[move.row][move.column]) == CellType.UNKNOWN:
+                return True
+            else: return False
+
+    def is_mine(self, move: Move) -> bool:
+        #TODO Logic
+        return True
+
+    def generate_board(self) -> None:
+        #TODO Logic 
+        ...
+
+    
 
 class MineSweep:
-    def __init__(self, board_config: BoardConfig = BoardConfig(rows=10, columns=10, mines=10), db_path: str = DB_PATH) -> None:
-        self.engine = MineSweepEngine(board_config)
+    def __init__(self, db_path: str = DB_PATH) -> None:
         self.db = MineSweepDB(db_path)
-        
+
+    def play(self, difficulty: Difficulty) -> None:
+        self.make_board()
+        self.display_board()
+        start = time.time()
+        while not self.engine.is_solved():
+            print(f"Enter a 1 to expand or 2 to place a flag in the position (row, column) like this 'move_type row column' to apply the move to the wanted position.")
+            choice = input(f"Move (i.e. 1 0 0): ").split()
+            if len(choice) != 3:
+                print("Please enter a valid move.")
+                continue
+            self.display_board()
+            print(f"Timer: {seconds_to_minutes_str(time.time() - start)}")
+            move = Move(MoveType(choice[0]), int(choice[1]), int(choice [2]))
+            if self.engine.make_move(move):
+                print(f'Added {move.move_type.name} to the ({move.row}, {move.column}) position successfully.')
+            else:
+                print(f'Error adding {move.move_type.name} to the ({move.row}, {move.column}) position because it is not valid.')
+        game_time = time.time() - start   
+        progress = self.db.make_progress(int(game_time), difficulty.name.lower(), DIFFICULTY_XP[difficulty.value - 1])
+        self.db.save_player_progress(progress)
+        print(f"Congratulations on solving the {difficulty.name.lower().capitalize()} puzzle!")
+        print(f"You have made it in {seconds_to_minutes_str(game_time)} minutes and earned {DIFFICULTY_XP[difficulty.value - 1]} experience points!") 
+    
+    def make_board(self) -> None:
+        self.engine.generate_board()
+
+    def display_board(self) -> None:
+        print(f"\nMinesweep board #{uuid1()}")
+        for i, row in enumerate(self.engine.cells):
+            print(f"{'----' * len(row)}")
+            print(end="| ")
+            for j, column in enumerate(row):
+                print(f"{' '}", end=" | ")
+            print()
+        print(f"{'----' * len(self.engine.cells)}")
+        print("Mines left: {}".format(self.count_mines_left()))
+
+    def count_mines_left(self) -> int:
+        count = 0
+        #TODO Logic  
+        return count
+
     def start(self):
-        print(f"Welcome to Sudoku, {str(self.db.get_player_info()["name"]).split()[0]}! Your current level is: {self.db.get_player_info()["level"]}.")
+        print(f"Welcome to MineSweep, {str(self.db.get_player_info()["name"]).split()[0]}! Your current level is: {self.db.get_player_info()["level"]}.")
         choice = ""
         while choice != "quit":
             choice = input("Enter quit to 'quit' the game, 'stats' to show the statistics, or 'play' to play the game: ")
@@ -69,9 +170,22 @@ class MineSweep:
                     self.show_stats()
                 case "play":
                     print("To start playing choose a difficulty:")
-                    difficulty = int(input("1. Easy (300 xp) - 2. Intermediate (600 xp) - 3. Difficult (1000 xp) - 4. Expert (1500 xp) - 5. Master (2000 xp) - 6. Grand Master (3000 xp): "))
+                    difficulty = int(input("1. Easy (300 xp) - 2. Hard (600 xp) - 3. Expert (1000 xp): "))
+                    self.engine = MineSweepEngine(DIFFICULTY_CONFIG[Difficulty(difficulty).value - 1])
                     self.play(Difficulty(difficulty))
         print("See you next time!")
+
+    def show_stats(self) -> None:
+        data = self.db.get_db()
+        for k, v in data.items():
+            if "time" in k: v = seconds_to_minutes_str(v)
+            if isinstance(v, dict):
+                print(k)
+                for k_, v_ in v.items():
+                    if "time" in k_: v_ = seconds_to_minutes_str(v_)
+                    print('\t', k_.capitalize(), v_, sep=": ")
+            else:
+                print(k.capitalize(), v, sep=": ")
 
 
 if __name__ == '__main__':
