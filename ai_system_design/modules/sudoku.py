@@ -2,7 +2,6 @@ import random
 import uuid
 from enum import IntEnum
 import json
-from typing import Any
 import time
 from dataclasses import dataclass
 
@@ -33,7 +32,6 @@ def seconds_to_minutes_str(t: float):
     seconds = int(t - 60 * minutes)
     return f"{minutes}:{seconds}"
 
-
 class SudokuDB:
     def __init__(self, db_path: str = DB_PATH) -> None:
         self.db_path = db_path
@@ -41,15 +39,15 @@ class SudokuDB:
     def get_db(self):
         return json.load(open(self.db_path))
 
-    def make_progress(self, t: int, difficulty: str, xp: int) -> dict[str, Any]:
+    def make_progress(self, t: int, difficulty: str, xp: int) -> dict[str, str | int]:
         return {
             "difficulty": difficulty,
             "time": t, 
             "experience": xp
         }
 
-    def get_player_info(self) -> dict[str, Any]:
-        data = json.load(open(self.db_path))
+    def get_player_info(self) -> dict[str, str | int]:
+        data = self.get_db()
         return {
             "name": data["player"],
             "level": data["level"]
@@ -64,7 +62,7 @@ class SudokuDB:
             level = 1
         return level
 
-    def save_player_progress(self, progress: dict[str, Any]) -> None:
+    def save_player_progress(self, progress: dict[str, str | int]) -> None:
         data = json.load(open(self.db_path)) 
         data["experience"] += progress["experience"]
         data["level"] = self.compute_level()
@@ -150,13 +148,13 @@ class SudokuEngine:
         return True
         
     
-class SudokuGame:
+class Sudoku:
     def __init__(self, size: int = 9, db_path: str = DB_PATH) -> None:
-        self.sudoku_engine = SudokuEngine(size)
-        self.sudoku_db = SudokuDB(db_path)
+        self.engine = SudokuEngine(size)
+        self.db = SudokuDB(db_path)
 
     def show_stats(self) -> None:
-        data = self.sudoku_db.get_db()
+        data = self.db.get_db()
         for k, v in data.items():
             if "time" in k: v = seconds_to_minutes_str(v)
             if isinstance(v, dict):
@@ -169,7 +167,7 @@ class SudokuGame:
 
     def count_values(self, num: int) -> int:
             count = 0
-            for row in self.sudoku_engine.cells:
+            for row in self.engine.cells:
                 for v in row:
                     if v == num:
                         count += 1
@@ -177,7 +175,7 @@ class SudokuGame:
 
     def display_board(self) -> None:
             print(f"\nSoduku board #{uuid.uuid1()}")
-            for i, row in enumerate(self.sudoku_engine.cells):
+            for i, row in enumerate(self.engine.cells):
                 if i%3 == 0:
                     print()
                     for j, column in enumerate(row):
@@ -202,7 +200,7 @@ class SudokuGame:
         self.make_difficulty_board(difficulty)
         self.display_board()
         start = time.time()
-        while not self.sudoku_engine.is_solved():
+        while not self.engine.is_solved():
             print(f"Enter a value between 1-9 in the position (row, column) like this 'value row column' to add a value in the wanted position.")
             choice = input(f"Move (i.e. 8 0 0): ").split()
             if len(choice) != 3:
@@ -211,19 +209,19 @@ class SudokuGame:
             self.display_board()
             print(f"Timer: {seconds_to_minutes_str(time.time() - start)}")
             move = Move(*tuple(int(c) for c in choice))
-            if self.sudoku_engine.make_move(move):
+            if self.engine.make_move(move):
                 print(f'Added {move.value} to the ({move.row}, {move.column}) position successfully.')
             else:
                 print(f'Error adding {move.value} to the ({move.row}, {move.column}) position because it is not valid.')
         game_time = time.time() - start   
-        progress = self.sudoku_db.make_progress(int(game_time), difficulty.name.lower(), DIFFICULTY_XP[difficulty.value - 1])
-        self.sudoku_db.save_player_progress(progress)
+        progress = self.db.make_progress(int(game_time), difficulty.name.lower(), DIFFICULTY_XP[difficulty.value - 1])
+        self.db.save_player_progress(progress)
         print(f"Congratulations on solving the {difficulty.name.lower().capitalize()} puzzle!")
         print(f"You have made it in {seconds_to_minutes_str(game_time)} minutes and earned {DIFFICULTY_XP[difficulty.value - 1]} experience points!") 
 
     def make_difficulty_board(self, difficulty: Difficulty) -> None:
-        self.sudoku_engine.generate_board()
-        self.solution = self.sudoku_engine.cells.copy()
+        self.engine.generate_board()
+        self.solution = self.engine.cells.copy()
         num_cells_to_remove = random.randint(
             DIFFICULTY_CELLS_TO_REMOVE[difficulty.value - 1] - REMOVE_RANDOM, 
             DIFFICULTY_CELLS_TO_REMOVE[difficulty.value - 1] + REMOVE_RANDOM
@@ -231,12 +229,12 @@ class SudokuGame:
         i = 0
         while i < num_cells_to_remove:
             row, col = random.randint(0, 8), random.randint(0, 8)
-            if self.sudoku_engine.cells[row][col] != 0:
-                self.sudoku_engine.cells[row][col] = 0 
+            if self.engine.cells[row][col] != 0:
+                self.engine.cells[row][col] = 0 
                 i += 1
 
     def start(self) -> None:
-        print(f"Welcome to Sudoku, {self.sudoku_db.get_player_info()["name"].split()[0]}! Your current level is: {self.sudoku_db.get_player_info()["level"]}.")
+        print(f"Welcome to Sudoku, {str(self.db.get_player_info()["name"]).split()[0]}! Your current level is: {self.db.get_player_info()["level"]}.")
         choice = ""
         while choice != "quit":
             choice = input("Enter quit to 'quit' the game, 'stats' to show the statistics, or 'play' to play the game: ")
@@ -250,6 +248,5 @@ class SudokuGame:
         print("See you next time!")
 
 if __name__ == '__main__':
-    sudoku = SudokuGame()
+    sudoku = Sudoku()
     sudoku.start()
-    
