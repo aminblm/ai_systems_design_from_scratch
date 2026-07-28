@@ -14,3 +14,6 @@ dev
 data
 *.json
 todo.md
+books
+scripts
+agents

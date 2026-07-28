@@ -173,7 +173,10 @@ class MineSweep:
             print(f"{'----' * len(row)}")
             print(end="| ")
             for j, column_value in enumerate(row):
-                print(f"{column_value if column_value else ' '}", end=" | ")
+                if column_value != 9:
+                    print(f"{column_value if column_value else ' '}", end=" | ")
+                else:
+                    print(f"{'M'}", end=" | ")
             print()
         print(f"{'----' * len(self.engine.cells)}")
         print("Mines left: {}".format(self.count_mines_left()))
