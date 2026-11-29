@@ -48,9 +48,9 @@ This codebase works as both a lean MVP builder and a local infrastructure founda
 git clone https://github.com/aminblm/ai_systems_design_from_scratch.git
 cd ai_systems_design_from_scratch
 
-python3 src/py_redis.py      # key-value cache store
-python3 src/py_airflow.py    # task scheduler engine
-python3 src/py_REST_API.py   # REST API framework
+python .\test.py --test socket_server     # key-value cache store
+python .\test.py --test debugger     # task scheduler engine
+python .\test.py --test slug_generator   # REST API framework
 ```
 
 **Requirement:** Python 3.14.5, standard library only.
